@@ -1,0 +1,4 @@
+id,source,borough,age_band,application,interview,docs_required,proof_ready,mobile,fax,center,cbo,mail,available_minutes,visit_minutes,decision_received
+DEMO-01,Illustrative fixture,Bronx,25–44,true,true,true,true,false,false,true,false,false,20,45,
+DEMO-02,Illustrative fixture,Queens,65+,true,true,false,,,,,,,,,true
+DEMO-03,Illustrative fixture,Bronx,65+,true,,true,true,,false,false,false,false,,,

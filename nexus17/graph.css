@@ -1,0 +1,5 @@
+main section > label { max-width: 36rem; margin-bottom: 1.15rem; }
+main article.blocked { border-color: #bd4c3d; background: #fbefed; }
+main article.unknown { border-color: #ab7c2d; background: #f9f3e5; }
+main section h3 { margin-top: 1.15rem; }
+main input[type=range] { accent-color: #155d4d; }
