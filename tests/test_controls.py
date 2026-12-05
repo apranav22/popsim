@@ -6,7 +6,7 @@ from popsim import paths
 from popsim.controls import CONTROLS, VALIDATION
 
 SHELLS = paths.table_shells()
-pytestmark = pytest.mark.skipif(not SHELLS.exists(), reason="run scripts/fetch_data.py --only acs first")
+needs_shells = pytest.mark.skipif(not SHELLS.exists(), reason="run scripts/fetch_data.py --only acs first")
 
 # (table, line) -> substring the published label must contain
 SENTINELS = {
@@ -37,6 +37,7 @@ def shells():
     return s.set_index(["Table ID", "line"]).Label
 
 
+@needs_shells
 def test_every_line_exists(shells):
     for c in CONTROLS + VALIDATION:
         for cat, lines in c.cats.items():
@@ -44,11 +45,13 @@ def test_every_line_exists(shells):
                 assert (c.table, ln) in shells.index, f"{c.table} line {ln} ({cat}) not in shells"
 
 
+@needs_shells
 def test_sentinel_labels(shells):
     for (t, ln), sub in SENTINELS.items():
         assert sub.lower() in shells[(t, ln)].lower(), f"{t}:{ln} is '{shells[(t, ln)]}', expected '{sub}'"
 
 
+@needs_shells
 def test_b23001_structure(shells):
     c = next(c for c in CONTROLS if c.table == "B23001")
     for cat, lines in c.cats.items():
@@ -66,7 +69,20 @@ def test_b23001_structure(shells):
     assert len(c.cats) == 2 * 13 * 3
 
 
+@needs_shells
 def test_categories_do_not_overlap(shells):
     for c in CONTROLS + VALIDATION:
         seen = [ln for lines in c.cats.values() for ln in lines]
         assert len(seen) == len(set(seen)), f"{c.table} reuses a line across categories"
+
+
+def test_every_category_has_a_readable_label():
+    from popsim.controls import HHPOP
+    from popsim.labels import TABLE_TITLES, category_label
+
+    for c in CONTROLS + VALIDATION + [HHPOP]:
+        assert c.table in TABLE_TITLES, c.table
+        labels = [category_label(c.table, cat) for cat in c.cats]
+        for cat, lab in zip(c.cats, labels):
+            assert lab != cat and "_" not in lab, (c.table, cat, lab)
+        assert len(set(labels)) == len(labels), f"{c.table} has duplicate labels"

@@ -1,6 +1,7 @@
-import React, {useState} from 'react'
+import React, {useEffect, useMemo, useState} from 'react'
 import {usePolicies} from './usePolicies'
 import {evaluate} from './policyGraph'
+import {CounterfactualMap, blockedHouseholds, loadAccessMap, type MapData} from './CounterfactualMap'
 import './directory.css'
 
 type Answer = 'Available' | 'Blocked' | 'Unknown'
@@ -17,8 +18,21 @@ export function Directory(){
  const [query,search]=useState(''),[category,filter]=useState(''),[id,select]=useState('')
  const [enabled,setEnabled]=useState<string[]>([]),[run,setRun]=useState(false),[patch,setPatch]=useState('')
  const [population,setPopulation]=useState<Population>(fixture),[filename,setFilename]=useState('Illustrative population'),[error,setError]=useState('')
+ const [popsim,setPopsim]=useState<MapData>(),[sort,setSort]=useState('directory'),[ibx,setIbx]=useState<Record<string,number>>()
+ useEffect(()=>{loadAccessMap().then(setPopsim).catch(()=>{});fetch('/popsim/ibx_summary.json').then(r=>r.ok?r.json():undefined).then(setIbx).catch(()=>{})},[])
+ const demo=useMemo(()=>new Map(popsim?programs.map(program=>[program.id,blockedHouseholds(popsim,program.graph,Object.keys(program.channels))]):[]),[popsim,programs])
+ const evidence=popsim?.channels??[]
+ function badge(program:typeof programs[number]){
+  const result=demo.get(program.id),routes=Object.keys(program.channels)
+  if(!result)return null
+  if(!routes.length)return <small className="popsim none">PopSim demo · no published application route in the record</small>
+  if(result.blocked)return <small className="popsim">PopSim demo · {result.blocked.toLocaleString()} households ({(100*result.blocked/result.total).toFixed(1)}%) blocked from every published route</small>
+  const gaps=routes.filter(route=>!evidence.includes(route))
+  return <small className="popsim none">PopSim demo · no confirmed barrier{gaps.length?` (no PopSim evidence for ${gaps.join(', ')})`:''}</small>
+ }
  const selected=programs.find(program=>program.id===id)
  const matches=programs.filter(program=>(!category||category===program.category)&&(program.name+' '+program.alias+' '+program.summary).toLowerCase().includes(query.toLowerCase()))
+ if(sort==='blocked')matches.sort((a,b)=>(demo.get(b.id)?.blocked??0)-(demo.get(a.id)?.blocked??0))
  function reset(){setRun(false);setPatch('')}
  async function upload(file:File){
   try{
@@ -34,9 +48,9 @@ export function Directory(){
  return <><header><strong><i/> Nexus<span>17</span></strong><small>NYC / POLICY ANALYSIS</small></header><main>
  <p className="eyebrow">FOR SERVICE DELIVERY TEAMS</p><h1>Where does access break down?</h1>
  <p className="intro">Choose a city program, test how households could reach it, and see who gains access when one route changes.</p>
- {!selected?<section><h2>Choose a program</h2><div className="bar"><label>Find by name or need<input placeholder="Try childcare, SNAP or rent" value={query} onChange={event=>search(event.target.value)}/></label><label>Service area<select value={category} onChange={event=>filter(event.target.value)}><option value="">All services</option>{Array.from(new Set(programs.map(row=>row.category))).sort().map(key=><option key={key}>{key}</option>)}</select></label></div>
+ {!selected?<section>{ibx&&<a className="demo programlist-demo" href="?view=ibx"><p className="eyebrow">POLICY DEMO · SDG 11.2 · INFRASTRUCTURE COUNTERFACTUAL</p><b>Interborough Express (IBX)</b><small>{ibx.newly_households.toLocaleString()} PopSim households ({ibx.newly_persons.toLocaleString()} residents) newly within a {ibx.catchment} walk of rapid transit · {ibx.near_households.toLocaleString()} households and {ibx.jobs_near.toLocaleString()} jobs near its {ibx.stations} stations. Open the map →</small></a>}<h2>Choose a program</h2><div className="bar"><label>Find by name or need<input placeholder="Try childcare, SNAP or rent" value={query} onChange={event=>search(event.target.value)}/></label><label>Service area<select value={category} onChange={event=>filter(event.target.value)}><option value="">All services</option>{Array.from(new Set(programs.map(row=>row.category))).sort().map(key=><option key={key}>{key}</option>)}</select></label><label>Sort<select value={sort} onChange={event=>setSort(event.target.value)}><option value="directory">Directory order</option><option value="blocked" disabled={!popsim}>Most households blocked (PopSim demo)</option></select></label></div>
  <p>{matches.length} of {programs.length} programs · NYC Benefits Platform · {status} <button onClick={refresh}>Refresh policies</button></p>
- <div className="programlist">{matches.map(program=><button key={program.id} onClick={()=>{select(program.id);setEnabled(Object.keys(program.channels));reset();setError('')}}><b>{program.name}</b><small>{program.summary}</small></button>)}</div>{!matches.length&&<p>Try another name or service area.</p>}</section>:<>
+ <div className="programlist">{matches.map(program=><button key={program.id} onClick={()=>{select(program.id);setEnabled(Object.keys(program.channels));reset();setError('')}}><b>{program.name}</b><small>{program.summary}</small>{badge(program)}</button>)}</div>{!matches.length&&<p>Try another name or service area.</p>}</section>:<>
  <button onClick={()=>select('')}>← Program directory</button><section><p className="eyebrow">{selected.category}</p><h2>{selected.name}</h2><p>{selected.summary}</p><small>{selected.agency} · Source updated {selected.updated}</small>
  {selected.alias.includes('SNAP')&&<p><a href="?view=snap">Open the detailed SNAP process simulator →</a></p>}
  <h3>Generated access graph</h3><p>The graph groups published channels as potential alternatives. Review the evidence and adjust routes for your scenario.</p>
@@ -48,6 +62,7 @@ export function Directory(){
  {run&&<section aria-live="polite"><h2>Where do households get stuck?</h2><div className="flow">{(['Available','Blocked','Unknown'] as Answer[]).map(status=><article key={status}><b>{results.filter(row=>row.before===status).length}</b>{status}</article>)}</div><p>Baseline across {results.length} households, using {enabled.join(' or ')}.</p>
  <label>Test making one route available to every household<select value={patch} onChange={event=>setPatch(event.target.value)}><option value="">Choose a change</option>{enabled.map(key=><option key={key}>{key}</option>)}</select></label>
  {patch&&<p><b>{results.filter(row=>row.before==='Blocked'&&row.after==='Available').length} blocked households gain a route.</b> {results.filter(row=>row.before==='Unknown'&&row.after==='Available').length} previously unknown households have a modeled route under this assumption.</p>}
- <details><summary>Inspect household results</summary>{results.map((row,index)=><p key={row.id}><b>{row.id}</b> · {row.before}{patch?' → '+row.after:''}<br/><small>{'First confirmed blocker: '+(row.first||'undetermined or none')+' · All blocked stages: '+(row.blockers.join(', ')||'none')+' · '}{enabled.map(key=>key+' · '+(population[index].access[key]||'Unknown')).join(' / ')}</small></p>)}</details></section>}</>}
+ <details><summary>Inspect household results</summary>{results.map((row,index)=><p key={row.id}><b>{row.id}</b> · {row.before}{patch?' → '+row.after:''}<br/><small>{'First confirmed blocker: '+(row.first||'undetermined or none')+' · All blocked stages: '+(row.blockers.join(', ')||'none')+' · '}{enabled.map(key=>key+' · '+(population[index].access[key]||'Unknown')).join(' / ')}</small></p>)}</details></section>}
+ {run&&<CounterfactualMap graph={selected.graph} enabled={enabled} patch={patch} program={selected.name}/>}</>}
  <p><a href="?view=snap">SNAP case analysis, SDGs and 311 evidence</a> · <a href="http://127.0.0.1:5188/graph.html">Graph lab</a></p></main></>
 }

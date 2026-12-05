@@ -52,3 +52,19 @@ def pl(level: str) -> Path:  # level: block | blockgroup | tract
 
 def tiger(name: str) -> Path:  # name: bg | tract | puma20 | tabblock20
     return raw() / "geo" / "tiger2024" / f"tl_2024_{STATE}_{name}.zip"
+
+
+def cb_tracts() -> Path:
+    """Shoreline-clipped cartographic boundary tracts (for maps)."""
+    return raw() / "geo" / "cb2024" / f"cb_2024_{STATE}_tract_500k.zip"
+
+
+def subway_stations() -> Path:
+    return raw() / "transit" / "mta_subway_stations.csv"
+
+
+def lodes(name: str) -> Path:  # e.g. "ny_od_main_JT01_2024.csv.gz", "ny_xwalk.csv.gz"
+    return raw() / "lodes8_2024" / name
+
+
+REFERENCE = Path(__file__).resolve().parent / "reference"

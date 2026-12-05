@@ -367,6 +367,9 @@ def step_geo(f: Fetcher):
     for sub, name in [("BG", "bg"), ("TRACT", "tract"), ("PUMA20", "puma20"), ("TABBLOCK20", "tabblock20")]:
         fn = f"tl_{TIGER_YEAR}_{STATE}_{name}.zip"
         f.download(f"{t}/{sub}/{fn}", f"geo/tiger{TIGER_YEAR}/{fn}", "geo")
+    # cartographic boundary tracts: clipped to the shoreline, for maps (TIGER tracts extend into the water)
+    fn = f"cb_{TIGER_YEAR}_{STATE}_tract_500k.zip"
+    f.download(f"{CENSUS}/geo/tiger/GENZ{TIGER_YEAR}/shp/{fn}", f"geo/cb{TIGER_YEAR}/{fn}", "geo")
 
 
 def step_lodes(f: Fetcher):
@@ -394,6 +397,12 @@ def step_housing(f: Fetcher):
         f.download(SOCRATA.format(id=ds), f"housing_db/{name}.csv", "housing", dataset_id=ds)
 
 
+def step_transit(f: Fetcher):
+    """MTA subway + Staten Island Railway stations (data.ny.gov 39hk-dx4f), for transit-access counterfactuals."""
+    url = "https://data.ny.gov/api/views/39hk-dx4f/rows.csv?accessType=DOWNLOAD"
+    f.download(url, "transit/mta_subway_stations.csv", "transit", dataset_id="39hk-dx4f")
+
+
 STEPS = {
     "pums": step_pums,
     "acs": step_acs,
@@ -402,6 +411,7 @@ STEPS = {
     "lodes": step_lodes,
     "cms": step_cms,
     "housing": step_housing,
+    "transit": step_transit,
 }
 
 # --------------------------------------------------------------------------- main

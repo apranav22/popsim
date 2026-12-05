@@ -16,6 +16,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from popsim import paths
+from popsim.labels import column_label, table_label
 
 st.set_page_config(page_title="popsim", layout="wide")
 
@@ -211,9 +212,10 @@ with tab_fit:
         with c1:
             mm = m[m.role == "control"].copy()
             mm["Level"] = mm.level.map(LEVEL_NAME)
-            order = mm[mm.level == "tract"].sort_values("TAE %").table.tolist()
-            fig = px.bar(mm, y="table", x="TAE %", color="Level", barmode="group", orientation="h",
-                         category_orders={"table": order, "Level": ["Tract", "Block group"]},
+            mm["Table"] = mm.table.map(table_label)
+            order = mm[mm.level == "tract"].sort_values("TAE %").Table.tolist()
+            fig = px.bar(mm, y="Table", x="TAE %", color="Level", barmode="group", orientation="h",
+                         category_orders={"Table": order, "Level": ["Tract", "Block group"]},
                          color_discrete_map={"Tract": C["synthetic"], "Block group": C["target"]},
                          hover_data={"Cells within ACS 90% MOE %": ":.1f", "TAE %": ":.2f"})
             fig.update_traces(marker_line_width=0)
@@ -222,6 +224,7 @@ with tab_fit:
         with c2:
             show = m.copy()
             show["level"] = show.level.map(LEVEL_NAME)
+            show.insert(show.columns.get_loc("table") + 1, "name", show.table.map(lambda t: table_label(t).split(" · ", 1)[-1]))
             st.dataframe(show.round(2), hide_index=True, width="stretch", height=520,
                          column_config={"Cells within ACS 90% MOE %": st.column_config.NumberColumn(format="%.1f"),
                                         "ACS total": st.column_config.NumberColumn(format="localized"),
@@ -229,7 +232,8 @@ with tab_fit:
 
         st.subheader("Inspect a table")
         c1, c2, c3 = st.columns(3)
-        table = c1.selectbox("Table", sorted(f.table.unique()), index=sorted(f.table.unique()).index("B01001") if "B01001" in set(f.table) else 0)
+        tables = sorted(f.table.unique())
+        table = c1.selectbox("Table", tables, index=tables.index("B01001") if "B01001" in tables else 0, format_func=table_label)
         levels = sorted(f[f.table == table].level.unique(), key=["tract", "bg"].index)
         level = c2.radio("Level", levels, format_func=LEVEL_NAME.get, horizontal=True)
         d = f[(f.table == table) & (f.level == level)]
@@ -239,23 +243,23 @@ with tab_fit:
         c1, c2 = st.columns(2)
         with c1:
             agg = d.groupby("column")[["target", "synthetic"]].sum().reindex(d.column.unique())
-            agg.index = [c.split(":")[1] for c in agg.index]
+            agg.index = [column_label(c) for c in agg.index]
             long = agg.reset_index(names="category").melt("category", var_name="series", value_name="count")
             long["series"] = long.series.map({"target": "ACS", "synthetic": "Synthetic"})
             fig = px.bar(long, x="category", y="count", color="series", barmode="group",
                          color_discrete_map={"ACS": C["target"], "Synthetic": C["synthetic"]})
             fig.update_traces(marker_line_width=0)
-            fig.update_layout(title=f"{table}: totals by category", xaxis_title="", yaxis_title="", bargap=0.2)
+            fig.update_layout(title=f"{table_label(table)}: totals by category", xaxis_title="", yaxis_title="", bargap=0.2)
             st.plotly_chart(style(fig), width="stretch")
         with c2:
-            dd = d.assign(category=d.column.str.split(":").str[1])
+            dd = d.assign(category=d.column.map(column_label))
             lim = float(max(dd.target.max(), dd.synthetic.max(), 1))
             fig = px.scatter(dd, x="target", y="synthetic", hover_data={"geoid": True, "category": True, "moe": ":.0f"},
                              opacity=0.45, color_discrete_sequence=[C["synthetic"]])
             fig.update_traces(marker=dict(size=8, line=dict(width=0)))
             fig.add_scatter(x=[0, lim], y=[0, lim], mode="lines", line=dict(color=C["muted"], width=2, dash="dot"),
                             name="synthetic = ACS", hoverinfo="skip")
-            fig.update_layout(title=f"{table}: every {LEVEL_NAME[level].lower()} × category cell",
+            fig.update_layout(title=f"{table_label(table)}: every {LEVEL_NAME[level].lower()} × category cell",
                               xaxis_title="ACS estimate", yaxis_title="Synthetic")
             st.plotly_chart(style(fig), width="stretch")
 
@@ -272,8 +276,8 @@ with tab_map:
         f = fit[(fit.level == level) & in_boro(fit.geoid)]
         need_cat = what.startswith("Category")
         if need_cat:
-            tbl = c3.selectbox("Table", sorted(f.table.unique()), key="maptable")
-            col = c3.selectbox("Category", [c for c in f[f.table == tbl].column.unique()], format_func=lambda c: c.split(":")[1])
+            tbl = c3.selectbox("Table", sorted(f.table.unique()), key="maptable", format_func=table_label)
+            col = c3.selectbox("Category", [c for c in f[f.table == tbl].column.unique()], format_func=column_label)
         if what == "Synthetic population":
             v = f[f.table == "B01001"].groupby("geoid").synthetic.sum()
             scale, label = SEQ, "persons"
@@ -290,10 +294,10 @@ with tab_map:
             c = t[t.column == col].set_index("geoid")[["synthetic", "target"]]
             share_s = 100 * c.synthetic / tot.synthetic.where(tot.synthetic > 0)
             if what == "Category share (synthetic)":
-                v, scale, label = share_s, SEQ, "% of zone"
+                v, scale, label = share_s, SEQ, f"% {column_label(col)}"
             else:
                 v = share_s - 100 * c.target / tot.target.where(tot.target > 0)
-                scale, label = DIV, "pp (synthetic − ACS)"
+                scale, label = DIV, f"{column_label(col)}<br>pp, synthetic − ACS"
         df = v.rename("value").reset_index()
         rng = None
         if scale is DIV:

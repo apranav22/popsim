@@ -1,0 +1,19 @@
+order,station,borough,placed_on,connections,lat,lon,crossings
+1,Brooklyn Army Terminal,Brooklyn,west end of line,59 St (N R),40.640162,-74.025868,0
+2,4 Av,Brooklyn,4th Avenue,"59 St (N R), Bay Ridge Av (R)",40.637709,-74.021694,1
+3,8 Av,Brooklyn,8th Avenue,"8 Av (N), Fort Hamilton Pkwy (N)",40.634581,-74.010505,1
+4,New Utrecht Av,Brooklyn,New Utrecht Avenue,62 St/New Utrecht Av (D N),40.626534,-73.996871,1
+5,McDonald Av,Brooklyn,McDonald Avenue,"Avenue I (F), 18 Av (F)",40.627302,-73.976506,1
+6,E 16 St,Brooklyn,East 16th Street,"Avenue H (Q), Avenue J (Q), Newkirk Plaza (B Q)",40.629153,-73.961201,0
+7,Flatbush-Nostrand Avs,Brooklyn,Nostrand Avenue,Flatbush Av-Brooklyn College (2 5),40.630572,-73.947456,1
+8,Utica Av,Brooklyn,Utica Avenue,,40.63677,-73.928783,1
+9,Remsen Av,Brooklyn,Remsen Avenue,,40.647208,-73.913727,1
+10,Linden Blvd,Brooklyn,New Lots Avenue,New Lots Av (L),40.658947,-73.899597,2
+11,Livonia Av,Brooklyn,Livonia Avenue,"Livonia Av (L), Junius St (3)",40.663765,-73.900701,0
+12,Atlantic Av,Brooklyn,Atlantic Avenue,"Atlantic Av (L), Broadway Junction (A C J Z L), LIRR East New York",40.675949,-73.903933,4
+13,Wilson Av,Brooklyn,Wilson Avenue,Wilson Av (L),40.688666,-73.904476,0
+14,Myrtle Av,Queens,Myrtle Avenue,,40.700822,-73.89426,1
+15,Metropolitan Av,Queens,Metropolitan Avenue,Middle Village-Metropolitan Av (M),40.712285,-73.888806,2
+16,Eliot Av,Queens,Eliot Avenue,,40.722377,-73.884903,1
+17,Grand Av,Queens,Grand Avenue,,40.730603,-73.886299,1
+18,Roosevelt Av,Queens,Roosevelt Avenue,"Jackson Hts-Roosevelt Av (E F M R), 74 St-Broadway (7), 69 St (7), LIRR Woodside",40.746537,-73.894431,2

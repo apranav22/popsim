@@ -2,6 +2,7 @@ import React,{useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
 import {Directory} from './Directory'
+import {Ibx} from './Ibx'
 
 const goals='No Poverty|Zero Hunger|Good Health and Well-being|Quality Education|Gender Equality|Clean Water and Sanitation|Affordable and Clean Energy|Decent Work and Economic Growth|Industry, Innovation and Infrastructure|Reduced Inequalities|Sustainable Cities and Communities|Responsible Consumption and Production|Climate Action|Life Below Water|Life on Land|Peace, Justice and Strong Institutions|Partnerships for the Goals'.split('|')
 const colors='#e5243b #dda63a #4c9f38 #c5192d #ff3a21 #26bde2 #fcc30b #a21942 #fd6925 #dd1367 #fd9d24 #bf8b2e #3f7e44 #0a97d9 #56c02b #00689d #19486a'.split(' ')
@@ -54,5 +55,6 @@ function App(){
  <div className="columns"><section><p className="eyebrow">PROVENANCE / 05 DEC 2026</p><h2>Policy evidence</h2><p>HRA specifies an interview and household-specific proof. Its FAQ lists mobile upload, fax, a SNAP center, a community organization and mail.</p><blockquote>“Your application will be reviewed by an HRA worker.”</blockquote><a href={hra}>HRA application procedure ↗</a><p>ACCESS NYC explains who decides eligibility. The final stage tracks notice receipt and requires case evidence.</p><blockquote>“The administering agency will determine final eligibility”</blockquote><a href="https://access.nyc.gov/eligibility/">Official benefits screener ↗</a></section>
  <section><p className="eyebrow">OBSERVED / CITYWIDE</p><h2>311 service requests</h2><small>{feed.mode}</small>{feed.rows.map(row=><p className="report" key={row.unique_key}><b>{row.complaint_type}</b><br/>{row.created_date.slice(0,10)} · {row.borough} · {row.agency} · #{row.unique_key}</p>)}<p>Reports describe citywide complaints. Individual SNAP traces use only imported case inputs.</p><a href={endpoint}>Public records ↗</a> · <a href="https://data.cityofnewyork.us/api/views/erm2-nwe9">Dataset metadata ↗</a></section></div></main></>
 }
-createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).get('view')==='snap'?<><a className="backlink" href="/">← Program directory</a><App/></>:<Directory/>)
+const view=new URLSearchParams(location.search).get('view')
+createRoot(document.getElementById('root')!).render(view==='snap'?<><a className="backlink" href="/">← Program directory</a><App/></>:view==='ibx'?<><a className="backlink" href="/">← Program directory</a><Ibx/></>:<Directory/>)
 

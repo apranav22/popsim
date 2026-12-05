@@ -23,3 +23,18 @@ first is the earliest known blocked stage. exact_first is populated only when ev
 [HRA application FAQ](https://www.nyc.gov/site/hra/help/snap-application-frequently-asked-questions.page) documents filing, interview, requested proof channels and agency response. [ACCESS NYC screening](https://access.nyc.gov/eligibility/) identifies potential programs. HRA determines eligibility. Only SDG 2 has a service graph.
 
 [311 metadata](https://data.cityofnewyork.us/api/views/erm2-nwe9) identifies the 2020-to-present dataset. The app queries its resource endpoint ordered by creation date and key. Retrieval succeeded on 2026-12-05 with eight rows dated 2026-12-04. A network failure displays two dated, verified sample records. These are reported service requests; the simulation does not use them to assign individual barriers.
+
+## PopSim counterfactual map
+After **Run access scenario** in the Directory, a map section evaluates every PopSim synthetic household
+(3.33M, by 2020 census tract) against the selected program graph, enabled routes and counterfactual, using
+the same `evaluate()` as the population test. Data: `public/popsim/access_map.json`, regenerated from the
+popsim repo with `python -m popsim.export_nexus17 --run baseline`. PopSim only sets Online, Phone and In
+person (rules `access_v1`); other routes stay Unknown, so untick them to see modeled barriers.
+
+## PopSim policy demos
+- **Program list:** each program shows a PopSim demo result: synthetic households (of 3.33M) blocked from
+  every published route, using the same evaluator. Sort by "Most households blocked" to rank access gaps.
+- **IBX (`/?view=ibx`):** infrastructure counterfactual for the Interborough Express. Before/after maps of
+  households within walk of rapid transit, who is newly served (PopSim attributes), jobs and LODES commutes
+  near stations. Walk radius and station set are adjustable; click a station to remove it. Data:
+  `public/popsim/ibx_benefits.json` from `python -m popsim.ibx --run baseline` in the popsim repo.
