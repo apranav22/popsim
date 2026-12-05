@@ -1,0 +1,7 @@
+node_modules/
+venv/
+build/
+dist/
+.openai/
+__pycache__/
+.DS_Store

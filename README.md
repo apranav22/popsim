@@ -46,3 +46,7 @@ ssh -L 8501:localhost:8501 <server>                             # on your laptop
 
 Progress (live while a run is going), fit by table / level with % of cells inside the ACS 90% MOE,
 BG/tract maps (population, fit error, category shares, synthetic − ACS), and the synthetic population.
+
+## Nexus17
+
+Explore how NYC program rules and application routes interact with synthetic household evidence. Start with the [agent and architecture guide](nexus17/AGENTS.md) or the [local setup and SNAP import contract](nexus17/README.md).
