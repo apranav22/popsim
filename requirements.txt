@@ -1,2 +1,11 @@
-# scripts/fetch_data.py uses only the Python standard library (3.9+); nothing to install for fetching.
-# Add modelling dependencies (tabDDPM, IPU, geo processing) here as they're introduced.
+# scripts/fetch_data.py needs none of these (stdlib only).
+# IPU baseline + dashboard + tests; `-e .` makes `import popsim` work from anywhere in the venv.
+numpy>=1.26
+pandas>=2.2
+scipy>=1.11
+pyarrow>=14
+streamlit>=1.49
+plotly>=5.24
+geopandas>=0.14
+pytest>=8
+-e .
