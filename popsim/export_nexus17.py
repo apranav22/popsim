@@ -209,6 +209,8 @@ def export(run: str, out_dir, directory_n: int, snap_n: int, snap_cohort: str, b
     if map_out:
         map_out.parent.mkdir(parents=True, exist_ok=True)
         map_out.write_text((out_dir / "access_map.json").read_text())
+        for name in ("directory_population.json", "snap_cases.csv"):  # one-click "Use PopSim ..." buttons in Nexus17
+            (map_out.parent / name).write_text((out_dir / name).read_text(encoding="utf-8"), encoding="utf-8")
 
     info = dict(run=run, rules=RULES, exported=today, borough=borough or "All NYC", seed=seed,
                 households=len(hh), directory_n=n_dir, directory_scale=round(len(hh) / max(n_dir, 1), 2),

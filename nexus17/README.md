@@ -38,3 +38,8 @@ person (rules `access_v1`); other routes stay Unknown, so untick them to see mod
   households within walk of rapid transit, who is newly served (PopSim attributes), jobs and LODES commutes
   near stations. Walk radius and station set are adjustable; click a station to remove it. Data:
   `public/popsim/ibx_benefits.json` from `python -m popsim.ibx --run baseline` in the popsim repo.
+- **SNAP gap (`/?view=snap`, SDG 2):** households income-screened for SNAP (130/150/200% of poverty) but not
+  receiving it, by tract, with their modeled access barriers (no internet/device, limited English, in-person).
+  Counterfactual checkboxes remove a barrier for everyone. SNAP receipt is validated against ACS B22010. Data:
+  `public/popsim/snap_gap.json` from `python -m popsim.snap --run baseline`. **Use PopSim cases** / **Use PopSim
+  sample** load PopSim households into the SNAP pathway and the Directory population test in one click.

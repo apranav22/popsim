@@ -34,7 +34,7 @@ function color(scale:string[], value:number, max:number) {
   return scale[Math.min(scale.length - 1, 1 + Math.floor((scale.length - 1) * Math.min(value / max, 0.9999)))]
 }
 
-function Panel({title, data, values, scale, max, hover, setHover, unit}:{title:string, data:MapData, values:Map<string,number>,
+export function Panel({title, data, values, scale, max, hover, setHover, unit}:{title:string, data:MapData, values:Map<string,number>,
     scale:string[], max:number, hover:string, setHover:(id:string)=>void, unit:string}) {
   const [w, h] = data.meta.viewBox
   return <figure className="cfmap">
@@ -53,7 +53,7 @@ function Panel({title, data, values, scale, max, hover, setHover, unit}:{title:s
 
 export function CounterfactualMap({graph, enabled, patch, program}:{graph:Graph, enabled:string[], patch:string, program:string}) {
   const [data, setData] = useState<MapData>(), [error, setError] = useState(''), [hover, setHover] = useState('')
-  const [view, setView] = useState<'after'|'removed'>('removed')
+  const [view, setView] = useState<'after'|'removed'>('after')  // default: same measure and scale as today
   useEffect(() => {
     loadAccessMap().then(setData)
       .catch(() => setError('PopSim map data not found. Run `python -m popsim.export_nexus17 --run baseline` in the popsim repo.'))
@@ -104,12 +104,12 @@ export function CounterfactualMap({graph, enabled, patch, program}:{graph:Graph,
     <div className="cfmaps">
       <Panel title="Today · share of households blocked" data={data} values={result.beforeShare} scale={RED} max={result.blockedMax} hover={hover} setHover={setHover} unit="%"/>
       {view === 'after'
-        ? <Panel title="Counterfactual · share blocked (same scale)" data={data} values={result.afterShare} scale={RED} max={result.blockedMax} hover={hover} setHover={setHover} unit="%"/>
+        ? <Panel title={patch ? 'After the change · share blocked (same scale)' : 'After the change (none selected yet) · same scale'} data={data} values={result.afterShare} scale={RED} max={result.blockedMax} hover={hover} setHover={setHover} unit="%"/>
         : <Panel title="Counterfactual · share with barrier removed" data={data} values={result.removedShare} scale={GREEN} max={result.removedMax} hover={hover} setHover={setHover} unit="%"/>}
     </div>
     <div className="bar">
-      <label><span><input type="radio" checked={view === 'removed'} onChange={() => setView('removed')}/> Show barrier removed</span></label>
-      <label><span><input type="radio" checked={view === 'after'} onChange={() => setView('after')}/> Show blocked after the change</span></label>
+      <label><span><input type="radio" checked={view === 'after'} onChange={() => setView('after')}/> Show blocked after the change (same scale)</span></label>
+      <label><span><input type="radio" checked={view === 'removed'} onChange={() => setView('removed')}/> Show where barriers were removed</span></label>
     </div>
     <p className="tract">{hovered && hr ? <><b>Tract {hovered.id}</b> · {hovered.b} · {fmt(hr.total)} households · blocked {fmt(hr.before)} → {fmt(hr.after)} · barrier removed for {fmt(hr.removed)}</>
       : 'Hover a tract for its numbers.'}</p>

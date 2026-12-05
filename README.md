@@ -75,6 +75,16 @@ station's street; `scripts/build_ibx_reference.py`) to today's subway/SIR statio
 households gain a station within walking distance and who they are. Straight-line catchments, 2020 block shares
 within block groups; an accessibility counterfactual, not a ridership forecast.
 
+## SNAP gap (SDG 2)
+
+```bash
+python scripts/fetch_data.py --only acs --acs-tables B22010     # ACS SNAP receipt, for validation
+python -m popsim.snap --run baseline                            # -> nexus17/public/popsim/snap_gap.json
+```
+
+Synthetic households income-screened for SNAP but not receiving it, by tract, with access barriers. SNAP receipt
+is not an IPU control; it validates against ACS B22010 at -1.3% citywide, r = 0.94 across tracts.
+
 ## Nexus17
 
 Explore how NYC program rules and application routes interact with synthetic household evidence. Start with the [agent and architecture guide](nexus17/AGENTS.md) or the [local setup and SNAP import contract](nexus17/README.md).

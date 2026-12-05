@@ -8,3 +8,4 @@ section table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px
 tr.removed td{color:#8aa19a;text-decoration:line-through}label.inline{display:inline;font-weight:400}.columns>section{min-width:0}
 .popsim{display:block;margin-top:4px;font-size:13px;color:#155d4d}.popsim.none{color:#7a8c86}.demo{border:2px solid #155d4d;background:#f3faf5}
 .programlist-demo{display:block;text-decoration:none;color:inherit;padding:14px 18px;border-radius:10px;margin-bottom:18px}.programlist-demo b{display:block;font-size:18px}.programlist-demo:hover{background:#e6f4ea}
+.fixes{border:1px solid #cedad5;border-radius:8px;padding:10px 14px;margin:8px 0 14px;display:flex;flex-wrap:wrap;gap:6px 18px}.fixes legend{font-weight:650;font-size:14px;padding:0 6px}
