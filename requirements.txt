@@ -1,0 +1,2 @@
+# scripts/fetch_data.py uses only the Python standard library (3.9+); nothing to install for fetching.
+# Add modelling dependencies (tabDDPM, IPU, geo processing) here as they're introduced.
