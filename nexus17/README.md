@@ -43,3 +43,7 @@ person (rules `access_v1`); other routes stay Unknown, so untick them to see mod
   Counterfactual checkboxes remove a barrier for everyone. SNAP receipt is validated against ACS B22010. Data:
   `public/popsim/snap_gap.json` from `python -m popsim.snap --run baseline`. **Use PopSim cases** / **Use PopSim
   sample** load PopSim households into the SNAP pathway and the Directory population test in one click.
+- **Fare-free bus backtest (`/?view=farefree`):** MTA's measured 2023–24 pilot results vs our method
+  (fare saved per boarding from each route's real fare mix × elasticity; variants calibrated on the pilot and
+  adjusted by PopSim car ownership), then citywide fare-free buses vs IBO's +25% and who would save (PopSim).
+  Data: `public/popsim/farefree.json` from `python -m popsim.farefree --run baseline`.
