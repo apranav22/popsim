@@ -12,7 +12,7 @@ Writes
   access_map.json            (also copied to nexus17/public/popsim/) every synthetic household's access profile
                              counted by 2020 census tract + SVG tract outlines, for the counterfactual map
 
-Evidence rules (RULES = "access_v1"). Nexus17 treats an omitted/blank value as Unknown and False/Blocked
+Evidence rules (RULES = "access_v2"; v2 adds the English fact). Nexus17 treats an omitted/blank value as Unknown and False/Blocked
 as a modelled barrier, so a route is only set where ACS PUMS speaks to it directly:
 
   Directory channel   Available                                  Blocked                                         else
@@ -23,6 +23,11 @@ as a modelled barrier, so a route is only set where ACS PUMS speaks to it direct
   In person           --                                          every member 15+ has an independent-living      Unknown
                                                                   difficulty (DOUT 1)
   Mail, Documents ready  never set: PUMS has no evidence
+  English             not a limited-English household (LNGI 1)   limited-English household: no member 14+       Unknown
+                                                                  speaks English only or very well (LNGI 2)
+
+English is a household fact, not a route. Nexus17 uses it only when the analyst turns on the English-language
+barrier: a route whose city record states no language support then also needs English (policyGraph.evaluate).
 
   SNAP field   true                                    false                               else
   mobile       smartphone (SMARTPHONE 1) AND home      no smartphone (SMARTPHONE 2)        blank
@@ -50,8 +55,8 @@ from . import paths
 
 log = logging.getLogger(__name__)
 
-RULES = "access_v1"
-DIRECTORY_CHANNELS = ("Online", "Mail", "In person", "Phone", "Documents ready")
+RULES = "access_v2"
+DIRECTORY_CHANNELS = ("Online", "Mail", "In person", "Phone", "Documents ready", "English")
 # exact column order of nexus17/public/fixture.csv (the API rejects unknown columns)
 SNAP_COLUMNS = ["id", "source", "borough", "age_band", "application", "interview", "docs_required", "proof_ready",
                 "mobile", "fax", "center", "cbo", "mail", "available_minutes", "visit_minutes", "decision_received"]
@@ -111,6 +116,7 @@ def directory_access(e: pd.DataFrame) -> pd.DataFrame:
     out["In person"] = np.where(e.all_adults_dout, "Blocked", "Unknown")
     out["Mail"] = "Unknown"
     out["Documents ready"] = "Unknown"
+    out["English"] = np.select([e.LNGI == 1, e.LNGI == 2], ["Available", "Blocked"], "Unknown")
     return out
 
 
@@ -221,7 +227,8 @@ def export(run: str, out_dir, directory_n: int, snap_n: int, snap_cohort: str, b
     return info
 
 
-MAP_CHANNELS = ("Online", "Phone", "In person")  # the only channels access_v1 ever sets
+MAP_CHANNELS = ("Online", "Phone", "In person")  # the only routes access_v2 ever sets
+MAP_FACTS = ("English",)  # household facts carried in each profile
 
 
 def _svg_paths(geoms, width=1000.0):
@@ -245,7 +252,8 @@ def access_map(run: str, hh: pd.DataFrame, acc: pd.DataFrame, source: str) -> di
     """Household counts per (tract, access profile) for the whole synthetic population + tract outlines."""
     import geopandas as gpd
 
-    prof = acc[list(MAP_CHANNELS)].apply(tuple, axis=1).rename("profile")
+    keys_of = MAP_CHANNELS + MAP_FACTS
+    prof = acc[list(keys_of)].apply(tuple, axis=1).rename("profile")
     keys = sorted(set(prof))
     pid = {k: i for i, k in enumerate(keys)}
     counts = (hh[["tract", "SERIALNO"]].join(prof.map(pid).rename("p"), on="SERIALNO")
@@ -269,7 +277,8 @@ def access_map(run: str, hh: pd.DataFrame, acc: pd.DataFrame, source: str) -> di
         "meta": {"run": run, "rules": RULES, "source": source, "geography": "2020 census tracts",
                  "boundaries": shp.name, "households": int(counts.to_numpy().sum()), "viewBox": view},
         "channels": list(MAP_CHANNELS),
-        "profiles": [{ch: v for ch, v in zip(MAP_CHANNELS, k) if v != "Unknown"} for k in keys],
+        "facts": list(MAP_FACTS),
+        "profiles": [{ch: v for ch, v in zip(keys_of, k) if v != "Unknown"} for k in keys],
         "tracts": tracts,
     }
 
@@ -294,7 +303,8 @@ Only routes that ACS PUMS speaks to are set; everything else is omitted (Directo
 Nexus17 reads as **Unknown**. See the rule table in `popsim/export_nexus17.py`. In short: Online and Phone
 come from household internet/device and telephone items; In person / center are Blocked only when every
 member 15+ reports an independent-living difficulty; Mail, documents, interview, fax, CBO, time budgets
-and decision receipt are never inferred.
+and decision receipt are never inferred. English is Blocked for limited-English households (ACS LNGI 2); Nexus17
+uses it only when the English-language barrier is switched on.
 
 These are synthetic households: copies of real ACS respondents placed in block groups by IPU. Counts are
 model results with ACS sampling error, not administrative records. Income-based cohorts are screening

@@ -1,11 +1,11 @@
 import React, {useEffect, useMemo, useState} from 'react'
-import {evaluate, type Answer, type Graph} from './policyGraph'
+import {evaluate, LANGUAGE_PATCH, type Answer, type Graph} from './policyGraph'
 import './map.css'
 
 // PopSim export (python -m popsim.export_nexus17): every synthetic household's access profile, counted by tract.
 type Tract = {id:string, b:string, n:number[], d:string}
 export type MapData = {meta:{run:string, rules:string, source:string, households:number, viewBox:[number,number], boundaries:string},
-  channels:string[], profiles:Record<string,Answer>[], tracts:Tract[]}
+  channels:string[], facts?:string[], profiles:Record<string,Answer>[], tracts:Tract[]}
 type Row = {total:number, before:number, after:number, removed:number}
 const URL = '/popsim/access_map.json'
 let cached:Promise<MapData>|undefined
@@ -16,10 +16,10 @@ export function loadAccessMap(){
   return cached
 }
 // citywide PopSim households blocked from every enabled route of a program graph (same evaluator as the Directory)
-export function blockedHouseholds(data:MapData, graph:Graph, routes:string[]) {
+export function blockedHouseholds(data:MapData, graph:Graph, routes:string[], language=false) {
   let blocked = 0, total = 0
   const totals = data.profiles.map((_, i) => data.tracts.reduce((s, t) => s + t.n[i], 0))
-  data.profiles.forEach((p, i) => { total += totals[i]; if (evaluate(graph, p, routes).status === 'Blocked') blocked += totals[i] })
+  data.profiles.forEach((p, i) => { total += totals[i]; if (evaluate(graph, p, routes, '', language).status === 'Blocked') blocked += totals[i] })
   return {blocked, total}
 }
 const BOROUGHS = ['Bronx', 'Brooklyn', 'Manhattan', 'Queens', 'Staten Island']
@@ -51,7 +51,7 @@ export function Panel({title, data, values, scale, max, hover, setHover, unit}:{
   </figure>
 }
 
-export function CounterfactualMap({graph, enabled, patch, program}:{graph:Graph, enabled:string[], patch:string, program:string}) {
+export function CounterfactualMap({graph, enabled, patch, program, language=false}:{graph:Graph, enabled:string[], patch:string, program:string, language?:boolean}) {
   const [data, setData] = useState<MapData>(), [error, setError] = useState(''), [hover, setHover] = useState('')
   const [view, setView] = useState<'after'|'removed'>('after')  // default: same measure and scale as today
   useEffect(() => {
@@ -62,8 +62,8 @@ export function CounterfactualMap({graph, enabled, patch, program}:{graph:Graph,
   const result = useMemo(() => {
     if (!data) return undefined
     // one evaluation per access profile, with exactly the Directory's semantics, then weight by household counts
-    const before = data.profiles.map(p => evaluate(graph, p, enabled).status)
-    const after = data.profiles.map(p => evaluate(graph, p, enabled, patch).status)
+    const before = data.profiles.map(p => evaluate(graph, p, enabled, '', language).status)
+    const after = data.profiles.map(p => evaluate(graph, p, enabled, patch, language).status)
     const rows = new Map<string, Row>()
     const add = (into:Row, n:number[]) => n.forEach((count, i) => {
       into.total += count
@@ -82,17 +82,17 @@ export function CounterfactualMap({graph, enabled, patch, program}:{graph:Graph,
     const beforeShare = share('before'), afterShare = share('after'), removedShare = share('removed')
     return {rows, boroughs, city, beforeShare, afterShare, removedShare,
             blockedMax: Math.max(p98(beforeShare), 0.1), removedMax: Math.max(p98(removedShare), 0.1)}
-  }, [data, graph, enabled, patch])
+  }, [data, graph, enabled, patch, language])
 
   if (error) return <section><h2>Counterfactual map</h2><p role="alert">{error}</p></section>
   if (!data || !result) return <section><h2>Counterfactual map</h2><p role="status">Loading PopSim population…</p></section>
   const {city, boroughs, rows} = result
   const hovered = data.tracts.find(t => t.id === hover), hr = hovered && rows.get(hovered.id)
-  const change = patch ? `“${patch} available to every household”` : 'no change selected'
+  const change = !patch ? 'no change selected' : patch.startsWith(LANGUAGE_PATCH) ? `“add language support to ${patch.slice(LANGUAGE_PATCH.length)}”` : `“${patch} available to every household”`
   return <section aria-live="polite">
     <p className="eyebrow">POPSIM / {fmt(data.meta.households)} SYNTHETIC HOUSEHOLDS / CENSUS TRACTS</p>
     <h2>Where the counterfactual removes barriers</h2>
-    <p>{program} · routes: {enabled.join(' or ') || 'none'} · counterfactual: {change}</p>
+    <p>{program} · routes: {enabled.join(' or ') || 'none'} · counterfactual: {change}{language ? ' · English-language barrier modeled' : ''}</p>
     <div className="flow">
       <article><b>{fmt(city.before)}</b>households blocked today ({pct(city.before, city.total).toFixed(1)}%)</article>
       <article><b>{fmt(city.after)}</b>blocked under the counterfactual ({pct(city.after, city.total).toFixed(1)}%)</article>
@@ -100,7 +100,8 @@ export function CounterfactualMap({graph, enabled, patch, program}:{graph:Graph,
     </div>
     {city.before === 0 && <p className="note">No household is confirmed blocked: at least one enabled route has no PopSim evidence
       (PopSim only speaks to {data.channels.join(', ')}), so those households stay Unknown. Untick routes above to focus on the evidence PopSim has.</p>}
-    {!patch && city.before > 0 && <p className="note">Choose a change in “Test making one route available to every household” to see the counterfactual.</p>}
+    {language && !data.facts?.includes('English') && <p className="note">This PopSim export predates rules access_v2 and has no English evidence, so the language barrier changes nothing here. Re-run python -m popsim.export_nexus17.</p>}
+    {!patch && city.before > 0 && <p className="note">Choose a change in “Test one change” to see the counterfactual.</p>}
     <div className="cfmaps">
       <Panel title="Today · share of households blocked" data={data} values={result.beforeShare} scale={RED} max={result.blockedMax} hover={hover} setHover={setHover} unit="%"/>
       {view === 'after'
@@ -120,7 +121,7 @@ export function CounterfactualMap({graph, enabled, patch, program}:{graph:Graph,
     <details><summary>What this map assumes</summary>
       <p>Every PopSim synthetic household (run {data.meta.run}, rules {data.meta.rules}) is evaluated against this program’s graph with the same
         evaluator as the population test above. PopSim sets Online from home internet and devices, Phone from telephone service, and In person
-        to blocked only when every adult reports an independent-living difficulty (ACS PUMS). Mail and document readiness are never inferred and stay Unknown.
+        to blocked only when every adult reports an independent-living difficulty (ACS PUMS). Mail and document readiness are never inferred and stay Unknown. With the English-language barrier on, a route whose city record states no language support also needs English: limited-English households (ACS LNGI, no member 14+ speaks English very well) count as blocked on it. That is a modeling assumption about English-only routes.
         “Barrier removed” counts households that are blocked today and not blocked under the counterfactual; they may still be Unknown at other stages.
         Synthetic counts carry ACS sampling error. They are model results, not administrative records.</p>
       <small>{data.meta.source} · boundaries {data.meta.boundaries}</small></details>

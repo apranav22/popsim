@@ -12,7 +12,7 @@ NEXUS = paths.REPO / "nexus17"
 
 
 def _ev(**cols):
-    base = dict(ACCESSINET=1, SMARTPHONE=1, LAPTOP=1, COMPOTHX=2, TEL=1, all_adults_dout=False)
+    base = dict(ACCESSINET=1, SMARTPHONE=1, LAPTOP=1, COMPOTHX=2, TEL=1, LNGI=1, all_adults_dout=False)
     base.update(cols)
     return pd.DataFrame([base])
 
@@ -35,7 +35,12 @@ def test_phone_in_person_and_never_inferred():
     a = directory_access(_ev())
     assert a["In person"][0] == "Unknown"  # never asserted Available: time/transit not in PUMS
     assert a.Mail[0] == "Unknown" and a["Documents ready"][0] == "Unknown"
-    assert list(a.columns) == ["Online", "Phone", "In person", "Mail", "Documents ready"]
+    assert list(a.columns) == ["Online", "Phone", "In person", "Mail", "Documents ready", "English"]
+
+
+@pytest.mark.parametrize("lngi, english", [(1, "Available"), (2, "Blocked"), (None, "Unknown")])
+def test_english_fact(lngi, english):
+    assert directory_access(_ev(LNGI=lngi)).English[0] == english
 
 
 def test_snap_fields():
@@ -92,6 +97,6 @@ def test_access_map_covers_every_household(exported):
     keys = [tuple(sorted(p.items())) for p in m["profiles"]]
     assert len(keys) == len(set(keys)), "duplicate profiles"
     for p in m["profiles"]:
-        assert set(p) <= set(m["channels"]) and set(p.values()) <= {"Available", "Blocked"}
+        assert set(p) <= set(m["channels"]) | set(m["facts"]) and set(p.values()) <= {"Available", "Blocked"}
     assert all(len(t["n"]) == len(m["profiles"]) and t["d"].startswith("M") for t in m["tracts"])
     assert sum(sum(t["n"]) for t in m["tracts"]) == bronx

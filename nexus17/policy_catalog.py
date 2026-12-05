@@ -12,6 +12,10 @@ from typing import Literal
 router = APIRouter()
 SOURCE = "https://data.cityofnewyork.us/resource/kvhd-5fmu.json"
 CHANNELS = {"Online": "online", "Mail": "by_mail", "In person": "in_person", "Phone": "by_phone"}
+# A route counts as language-supported only when its own instructions say so. Mirrored in policyGraph.ts.
+LANGUAGE_SUPPORT = re.compile(r"\b(?:\d+\s+languages|interpret\w*|translat\w*|(?:other|multiple|many) languages|"
+                              r"in your (?:preferred |own )?language)\b", re.I)
+ENGLISH = "English"  # household fact; Blocked = limited-English household (PopSim access_v2, ACS LNGI 2)
 
 
 def plain(value):
@@ -29,7 +33,8 @@ def compile_program(row):
         instructions = plain(row.get(field))
         if instructions:
             channels[name] = instructions
-            nodes.append(dict(key=name, field=field, evidence=instructions))
+            nodes.append(dict(key=name, field=field, evidence=instructions,
+                              language=bool(LANGUAGE_SUPPORT.search(instructions))))
     proof = plain(row.get("required_documents_summary"))
     mandatory = re.search(r"\b(?:you (?:must|need to) (?:provide|submit|bring)|you (?:will need|need) (?:to provide |to submit )?(?:proof|documents))\b", proof, re.I)
     checks = []
@@ -67,6 +72,7 @@ def fetch_policies():
 class Inspection(BaseModel):
     record: dict
     facts: dict[str, Literal["Available", "Blocked", "Unknown"]]
+    language: bool = False  # English-only routes need facts["English"] (same rule as policyGraph.evaluate)
 
 
 @router.post("/api/inspect-policy")
@@ -79,7 +85,13 @@ def inspect_policy(request: Inspection):
     except (TypeError, AttributeError, ValueError) as error:
         raise HTTPException(422, "Invalid NYC source fields") from error
     graph = program["graph"]
-    branches = {node["key"]: request.facts.get(node["key"], "Unknown") for node in graph["routes"]["checks"]}
+    english = request.facts.get(ENGLISH, "Unknown")
+    branches = {}
+    for node in graph["routes"]["checks"]:
+        reach = request.facts.get(node["key"], "Unknown")
+        if request.language and not node["language"]:
+            reach = "Blocked" if "Blocked" in (reach, english) else "Unknown" if "Unknown" in (reach, english) else "Available"
+        branches[node["key"]] = reach
     routes = list(branches.values())
     route = "Available" if "Available" in routes else "Blocked" if routes and all(value == "Blocked" for value in routes) else "Unknown"
     stages = {node["key"]: request.facts.get(node["key"], "Unknown") for node in graph["checks"]}
