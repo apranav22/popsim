@@ -142,12 +142,8 @@ def jobs_near(b: pd.DataFrame) -> int:
     return int(wac[wac.w_geocode.isin(set(b.loc[b.near_ibx, "GEOID"]))].C000.sum())
 
 
-def build(run: str) -> dict:
-    ibx = pd.read_csv(paths.REFERENCE / "ibx_stations.csv").fillna({"connections": ""})
-    subway = pd.read_csv(paths.subway_stations())
-    b = classify(blocks(), subway, ibx)
-    sh = bg_shares(b)
-
+def synthetic(run: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Synthetic households (+ LNGI) and their persons (+ JWMNP) for a run; group-quarters units excluded."""
     rdir = paths.runs() / run
     hh = pd.read_parquet(rdir / "households.parquet", columns=["hh_id", "bg", "county", "is_gq", "SERIALNO", "HINC", "VEH", "TEN"])
     hh = hh[~hh.is_gq]
@@ -156,6 +152,49 @@ def build(run: str) -> dict:
     acc = pums_access(set(hh.SERIALNO.unique())).set_index("SERIALNO")
     hh = hh.join(acc[["LNGI"]], on="SERIALNO")
     pp = pp.merge(person_extras(set(hh.SERIALNO.unique())), on=["SERIALNO", "SPORDER"], how="left")
+    return hh, pp
+
+
+def block_estimates(b: pd.DataFrame, hh: pd.DataFrame, pp: pd.DataFrame) -> pd.DataFrame:
+    """Add LODES jobs and each block's share of its block group's synthetic households (hh_est) / persons (p_est)."""
+    wac = pd.read_csv(paths.lodes("ny_wac_S000_JT00_2024.csv.gz"), usecols=["w_geocode", "C000"], dtype={"w_geocode": str})
+    b = b.join(wac.set_index("w_geocode").C000.rename("jobs"), on="GEOID").fillna({"jobs": 0})
+    hh_bg, p_bg = hh.groupby("bg").size(), pp.groupby("bg").size()
+    for col, tot, base in (("hh_est", hh_bg, "occ"), ("p_est", p_bg, "pop")):
+        bt = b.groupby("bg")[base].transform("sum")
+        b[col] = np.where(bt > 0, b.bg.map(tot).fillna(0) * b[base] / bt.where(bt > 0, 1), 0.0)
+    return b
+
+
+def bg_attributes(hh: pd.DataFrame, pp: pd.DataFrame) -> pd.DataFrame:
+    """Synthetic attribute counts per block group: the browser weights these by a block's share of its block group."""
+    commuter = pp.JWTRNS.notna() & (pp.JWTRNS != 11)
+    return pd.DataFrame({
+        "hh": hh.groupby("bg").size(),
+        "lt50k": (hh.HINC < 50_000).groupby(hh.bg).sum(),
+        "noveh": (hh.VEH == 0).groupby(hh.bg).sum(),
+        "renter": hh.TEN.isin([3, 4]).groupby(hh.bg).sum(),
+        "lep": (hh.LNGI == 2).groupby(hh.bg).sum(),
+        "p": pp.groupby("bg").size(),
+        "age65": (pp.AGEP >= 65).groupby(pp.bg).sum(),
+        "black": ((pp.HISP == 1) & (pp.RAC1P == 2)).groupby(pp.bg).sum(),
+        "hisp": (pp.HISP > 1).groupby(pp.bg).sum(),
+        "asian": ((pp.HISP == 1) & (pp.RAC1P == 6)).groupby(pp.bg).sum(),
+        "comm": commuter.groupby(pp.bg).sum(),
+        "bus": (commuter & (pp.JWTRNS == 2)).groupby(pp.bg).sum(),
+        "car": (commuter & (pp.JWTRNS == 1)).groupby(pp.bg).sum(),
+        "cmin": (pp.JWMNP.where(commuter, 0).fillna(0)).groupby(pp.bg).sum(),
+        "c60": (commuter & (pp.JWMNP >= 60)).groupby(pp.bg).sum(),
+    }).fillna(0)
+
+
+def build(run: str) -> dict:
+    ibx = pd.read_csv(paths.REFERENCE / "ibx_stations.csv").fillna({"connections": ""})
+    subway = pd.read_csv(paths.subway_stations())
+    b = classify(blocks(), subway, ibx)
+    sh = bg_shares(b)
+
+    hh, pp = synthetic(run)
 
     def w(frame, col):
         return frame.bg.map(sh[col]).fillna(0.0)
@@ -172,33 +211,9 @@ def build(run: str) -> dict:
     # The site recomputes everything for any walk radius / station set, so ship the ingredients:
     #   block: tract, bg, est. synthetic households & persons, jobs, distance to nearest subway, IBX stations <= 1 mi
     #   bg:    synthetic attribute totals (counts), so a block contributes (block share of bg) x (bg totals)
-    wac = pd.read_csv(paths.lodes("ny_wac_S000_JT00_2024.csv.gz"), usecols=["w_geocode", "C000"], dtype={"w_geocode": str})
-    b = b.join(wac.set_index("w_geocode").C000.rename("jobs"), on="GEOID").fillna({"jobs": 0})
-    hh_bg, p_bg = hh.groupby("bg").size(), pp.groupby("bg").size()
-    for col, tot, base in (("hh_est", hh_bg, "occ"), ("p_est", p_bg, "pop")):
-        bt = b.groupby("bg")[base].transform("sum")
-        b[col] = np.where(bt > 0, b.bg.map(tot).fillna(0) * b[base] / bt.where(bt > 0, 1), 0.0)
+    b = block_estimates(b, hh, pp)
     cb = b[b.GEOID.str[2:5].isin(CORRIDOR) & ((b.hh_est > 0) | (b.p_est > 0) | (b.jobs > 0))].copy()
-    hh_c = hh[hh.county.isin(CORRIDOR)]
-    pp_c = pp[pp.bg.str[2:5].isin(CORRIDOR)]
-    commuter = pp_c.JWTRNS.notna() & (pp_c.JWTRNS != 11)
-    bg_attr = pd.DataFrame({
-        "hh": hh_c.groupby("bg").size(),
-        "lt50k": (hh_c.HINC < 50_000).groupby(hh_c.bg).sum(),
-        "noveh": (hh_c.VEH == 0).groupby(hh_c.bg).sum(),
-        "renter": hh_c.TEN.isin([3, 4]).groupby(hh_c.bg).sum(),
-        "lep": (hh_c.LNGI == 2).groupby(hh_c.bg).sum(),
-        "p": pp_c.groupby("bg").size(),
-        "age65": (pp_c.AGEP >= 65).groupby(pp_c.bg).sum(),
-        "black": ((pp_c.HISP == 1) & (pp_c.RAC1P == 2)).groupby(pp_c.bg).sum(),
-        "hisp": (pp_c.HISP > 1).groupby(pp_c.bg).sum(),
-        "asian": ((pp_c.HISP == 1) & (pp_c.RAC1P == 6)).groupby(pp_c.bg).sum(),
-        "comm": commuter.groupby(pp_c.bg).sum(),
-        "bus": (commuter & (pp_c.JWTRNS == 2)).groupby(pp_c.bg).sum(),
-        "car": (commuter & (pp_c.JWTRNS == 1)).groupby(pp_c.bg).sum(),
-        "cmin": (pp_c.JWMNP.where(commuter, 0).fillna(0)).groupby(pp_c.bg).sum(),
-        "c60": (commuter & (pp_c.JWMNP >= 60)).groupby(pp_c.bg).sum(),
-    }).fillna(0)
+    bg_attr = bg_attributes(hh[hh.county.isin(CORRIDOR)], pp[pp.bg.str[2:5].isin(CORRIDOR)])
     bg_ids = sorted(set(cb.bg) & set(bg_attr.index))
     bg_pos = {g: i for i, g in enumerate(bg_ids)}
     # blocks in block groups without synthetic households (parks, industrial) keep their jobs; bg index -1

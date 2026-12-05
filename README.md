@@ -85,6 +85,17 @@ python -m popsim.snap --run baseline                            # -> nexus17/pub
 Synthetic households income-screened for SNAP but not receiving it, by tract, with access barriers. SNAP receipt
 is not an IPU control; it validates against ACS B22010 at -1.3% citywide, r = 0.94 across tracts.
 
+## Draw your own route
+
+```bash
+python -m popsim.route --run baseline                           # -> nexus17/public/popsim/route_builder.json (~2.3 MB, ~0.8 MB gzipped)
+```
+
+Citywide version of the IBX ingredients for Nexus17's route builder (`/?view=route`): every populated or employed 2020
+block with its centroid in the map frame, its distance to today's subway/SIR, and block-group PopSim attribute totals.
+The browser measures walk distance to stations the analyst places (or the IBX preset), so any alignment can be tested.
+Same method and limits as the IBX counterfactual; `tests/test_route.py` checks that the IBX preset reproduces `popsim.ibx`.
+
 ## Nexus17
 
 Explore how NYC program rules and application routes interact with synthetic household evidence. Start with the [agent and architecture guide](nexus17/AGENTS.md) or the [local setup and SNAP import contract](nexus17/README.md).

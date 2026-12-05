@@ -20,7 +20,7 @@ const pct = (a:number, b:number) => b ? 100 * a / b : 0
 const shade = (scale:string[], v:number, max:number) => v <= 0 ? scale[0] : scale[Math.min(scale.length - 1, 1 + Math.floor((scale.length - 1) * Math.min(v / max, 0.9999)))]
 
 // indicator: label, PopSim python key (for the fixed comparison columns), how to compute from bg-weighted totals
-const INDICATORS:[string, string, (h:(k:string)=>number, p:(k:string)=>number)=>number, string][] = [
+export const INDICATORS:[string, string, (h:(k:string)=>number, p:(k:string)=>number)=>number, string][] = [
   ['Households', 'households', h => h('hh'), 'count'],
   ['Residents', 'persons', (h, p) => p('p'), 'count'],
   ['Household income under $50k', 'income_lt50k_pct', h => pct(h('lt50k'), h('hh')), '%'],
@@ -120,7 +120,7 @@ export function Ibx() {
           <option value="with">With IBX · share within walk (same scale)</option><option value="newly">Newly served by IBX</option></select></label>
         {off > 0 && <button onClick={() => setActive(active.map(() => true))}>Restore all {data.stations.length} stations</button>}
       </div>
-      <p>Click a station to remove it from the scenario{off ? ` · ${off} removed` : ''}.</p>
+      <p>Click a station to remove it from the scenario{off ? ` · ${off} removed` : ''}. Want a different alignment? <a href="?view=route">Draw your own route →</a></p>
       <div className="flow">
         <article><b>{fmt(r.newly[0])}</b>households newly within {radiusLabel.split(' ·')[0]} of rapid transit ({fmt(r.newly[1])} residents)</article>
         <article><b>{fmt(r.near[0])}</b>households within {radiusLabel.split(' ·')[0]} of an IBX station</article>

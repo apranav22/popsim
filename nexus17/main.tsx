@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client'
 import './style.css'
 import {Directory} from './Directory'
 import {Ibx} from './Ibx'
+import {RouteBuilder} from './RouteBuilder'
 import {SnapGap} from './SnapGap'
 import {FareFree} from './FareFree'
 
@@ -59,5 +60,5 @@ function App(){
  <section><p className="eyebrow">OBSERVED / CITYWIDE</p><h2>311 service requests</h2><small>{feed.mode}</small>{feed.rows.map(row=><p className="report" key={row.unique_key}><b>{row.complaint_type}</b><br/>{row.created_date.slice(0,10)} · {row.borough} · {row.agency} · #{row.unique_key}</p>)}<p>Reports describe citywide complaints. Individual SNAP traces use only imported case inputs.</p><a href={endpoint}>Public records ↗</a> · <a href="https://data.cityofnewyork.us/api/views/erm2-nwe9">Dataset metadata ↗</a></section></div></main></>
 }
 const view=new URLSearchParams(location.search).get('view')
-createRoot(document.getElementById('root')!).render(view==='snap'?<><a className="backlink" href="/">← Program directory</a><App/></>:view==='ibx'?<><a className="backlink" href="/">← Program directory</a><Ibx/></>:view==='farefree'?<><a className="backlink" href="/">← Program directory</a><FareFree/></>:<Directory/>)
+createRoot(document.getElementById('root')!).render(view==='snap'?<><a className="backlink" href="/">← Program directory</a><App/></>:view==='ibx'?<><a className="backlink" href="/">← Program directory</a><Ibx/></>:view==='farefree'?<><a className="backlink" href="/">← Program directory</a><FareFree/></>:view==='route'?<><a className="backlink" href="/">← Program directory</a><RouteBuilder/></>:<Directory/>)
 

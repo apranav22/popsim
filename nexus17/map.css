@@ -10,3 +10,7 @@ tr.removed td{color:#8aa19a;text-decoration:line-through}label.inline{display:in
 .programlist-demo{display:block;text-decoration:none;color:inherit;padding:14px 18px;border-radius:10px;margin-bottom:18px}.programlist-demo b{display:block;font-size:18px}.programlist-demo:hover{background:#e6f4ea}
 .fixes{border:1px solid #cedad5;border-radius:8px;padding:10px 14px;margin:8px 0 14px;display:flex;flex-wrap:wrap;gap:6px 18px}.fixes legend{font-weight:650;font-size:14px;padding:0 6px}
 .legend-item{display:inline-flex;align-items:center;gap:6px;margin-right:14px}.columns>table{flex:1}
+.routemap svg{cursor:crosshair;touch-action:none}.routemap path{stroke-width:.5;vector-effect:non-scaling-stroke;pointer-events:none}
+.routemap .catchment{fill:rgba(21,93,77,.08);stroke:#155d4d;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}.routemap .catchment.hover{fill:rgba(21,93,77,.2)}
+.routemap .subway{fill:#103e38;opacity:.4;pointer-events:none}.routemap .borolabel{fill:#51645f;font-weight:700;text-anchor:middle;opacity:.75;pointer-events:none}
+.routemap .ibxline{pointer-events:none}.routemap .station{cursor:grab}.subwaykey{display:inline-block;width:8px;height:8px;border-radius:50%;background:#103e38;opacity:.4;margin-left:14px}

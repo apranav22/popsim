@@ -47,3 +47,9 @@ person (rules `access_v1`); other routes stay Unknown, so untick them to see mod
   (fare saved per boarding from each route's real fare mix × elasticity; variants calibrated on the pilot and
   adjusted by PopSim car ownership), then citywide fare-free buses vs IBO's +25% and who would save (PopSim).
   Data: `public/popsim/farefree.json` from `python -m popsim.farefree --run baseline`.
+
+## Route builder (`/?view=route`)
+Click the map to place stations (joined in placement order), drag to move, right-click or **Remove** to delete, or start
+from the IBX preset. Shows households, residents and jobs within walk of your stations, who is newly served (no
+subway/SIR within the same distance today), and the IBX indicator table. The route is stored in the URL hash, so the page
+URL shares it. Data: `public/popsim/route_builder.json` from `python -m popsim.route --run baseline` in the popsim repo.
